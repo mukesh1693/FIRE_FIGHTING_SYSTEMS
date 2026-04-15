@@ -1,30 +1,301 @@
-🔥 Fire systems don’t fail during fire.
-They fail when there is no flow.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fire Hydrant System: Static vs Flow Condition</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
 
-Most hydrant systems use orifice plates for pressure control.
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
 
-But here’s the gap ↓
+        p.subtitle {
+            margin-top: 0;
+            color: #7f8c8d;
+            font-size: 1.1em;
+            font-style: italic;
+        }
 
-⚠️ Zero flow = No pressure drop
-➡️ Full static pressure reaches the hydrant
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-That’s not an exception.
-That’s the normal condition of the system.
+        /* SVG Styling */
+        svg {
+            background-color: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
 
-Now compare this with PRV (Pressure Reducing Valve):
+        .pipe-metal { fill: #95a5a6; }
+        .pump-base { fill: #34495e; }
+        .valve-wheel { fill: #c0392b; cursor: pointer; }
+        .valve-stem { stroke: #333; stroke-width: 2; fill: none; }
+        .icon-accent { fill: #f39c12; }
+        .msg-text { font-size: 13px; font-weight: bold; }
+        .pressure-label { font-size: 16px; font-weight: bold; font-family: monospace; }
+        .danger-line { stroke: #e74c3c; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+        .guide-text { font-size: 11px; fill: #7f8c8d; }
 
-🟢 Controls pressure at outlet
-🟢 Works even at zero flow
-🟢 Keeps hydrant pressure within safe limits
+        /* Controls styling */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80%;
+            margin: 10px 0 20px 0;
+            padding: 15px;
+            background: #eef2f3;
+            border-radius: 8px;
+        }
 
-👉 Simple difference:
+        .controls label {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
 
-🔴 Orifice → works during flow
-🟢 PRV → works all the time
+        .slider-group {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-around;
+        }
 
-I’ve shared a visual.
-Interactive demo in first comment—set flow to 0%.
+        input[type=range] {
+            width: 70%;
+            cursor: pointer;
+        }
 
-💡 Are we designing for fire… or for reality?
+        .flow-display {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2980b9;
+            width: 60px;
+            text-align: right;
+            font-family: monospace;
+        }
 
-#FireFighting #MEP #FireProtection #HydrantSystem #PRV
+        /* Messaging */
+        .summary {
+            max-width: 800px;
+            text-align: left;
+            line-height: 1.6;
+            background: #fff;
+            padding: 15px 25px;
+            border-radius: 8px;
+            border-left: 5px solid #2980b9;
+        }
+
+        .key-takeaway {
+            font-weight: bold;
+            color: #c0392b;
+            font-size: 1.2em;
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Fire Systems Don't Fail During Flow...</h1>
+    <p class="subtitle">They Fail at Static Pressure</p>
+
+    <div class="container">
+        
+        <svg id="hydrantViz" width="860" height="520" viewBox="0 0 860 520">
+            <defs>
+                <pattern id="waterPattern" patternUnits="userSpaceOnUse" width="10" height="10">
+                    <path d="M-1,1 l2,-2 M0,10 l10,-10 M9,11 l2,-2" stroke="#d4eefc" stroke-width="1" fill="none"/>
+                </pattern>
+            </defs>
+
+            <text x="215" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#7f8c8d">LEFT System</text>
+            <text x="215" y="55" text-anchor="middle" font-size="24" font-weight="bold" fill="#2c3e50">Orifice Plate</text>
+            
+            <text x="645" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#7f8c8d">RIGHT System (Solution)</text>
+            <text x="645" y="55" text-anchor="middle" font-size="24" font-weight="bold" fill="#27ae60">Inbuilt PRV</text>
+
+            <line x1="80" y1="100" x2="80" y2="460" stroke="#b0b0b0" stroke-width="1"/>
+            <text x="75" y="105" class="guide-text" text-anchor="end">Pump: 10</text>
+            <text x="75" y="465" class="guide-text" text-anchor="end">0 kg/cm²</text>
+            
+            <line id="dangerLine" x1="80" y1="210" x2="780" y2="210" class="danger-line"/>
+            <text x="790" y="215" font-size="12" font-weight="bold" fill="#e74c3c">Danger Line (7 kg/cm²)</text>
+
+            <g transform="translate(100, 100)">
+                <rect x="0" y="0" width="30" height="360" class="pipe-metal"/>
+                <rect x="-10" y="360" width="50" height="20" class="pump-base"/>
+                <text x="15" y="375" text-anchor="middle" font-size="11" fill="white">Pump</text>
+                
+                <rect x="30" y="245" width="40" height="20" class="pipe-metal"/>
+                <ellipse cx="50" cy="255" rx="5" ry="15" class="pipe-metal" stroke="#333"/>
+                <circle cx="50" cy="255" r="3" fill="#333"/> <line x1="70" y1="255" x2="100" y2="255" class="valve-stem"/>
+                <rect x="100" y="240" width="10" height="30" class="pipe-metal"/>
+                <circle cx="105" cy="235" r="10" class="valve-wheel"/>
+                <path d="M105,270 L105,290 L90,300" stroke="#95a5a6" stroke-width="8" fill="none" stroke-linecap="round"/>
+                
+                <text x="15" y="-15" class="guide-text" text-anchor="middle" font-weight="bold">Static Condition (0%)</text>
+                <text x="15" y="350" class="guide-text" text-anchor="middle" font-weight="bold" fill="#2980b9">100% Flow</text>
+
+                <g transform="translate(140, 0)">
+                    <rect x="0" y="0" width="30" height="360" fill="#e0e0e0" rx="4"/>
+                    <rect id="orificePressureBar" x="0" y="360" width="30" height="0" fill="#3498db" rx="4" style="transition: all 0.2s ease-out;"/>
+                    <text x="15" y="380" text-anchor="middle" font-size="12" font-weight="bold">Hydrant P</text>
+                    <text id="orificePValue" x="40" y="360" class="pressure-label" fill="#e74c3c">10.0</text>
+                    <text x="80" y="360" class="pressure-label" fill="grey">kg/cm²</text>
+                    <text id="orificeMsg" x="15" y="410" text-anchor="middle" class="msg-text" fill="#e74c3c"></text>
+                </g>
+                
+                <rect id="orificeFlowWater" x="102" y="285" width="6" height="0" fill="url(#waterPattern)" style="transition: height 0.2s;"/>
+            </g>
+
+            <g transform="translate(530, 100)">
+                <rect x="0" y="0" width="30" height="360" class="pipe-metal"/>
+                <rect x="-10" y="360" width="50" height="20" class="pump-base"/>
+                <text x="15" y="375" text-anchor="middle" font-size="11" fill="white">Pump</text>
+                
+                <rect x="30" y="240" width="50" height="30" class="pipe-metal" rx="3"/>
+                <path d="M55,240 L55,230 M45,230 L65,230 M48,225 L62,225 M50,220 L60,220" stroke="#333" stroke-width="1.5" fill="none"/>
+                
+                <line x1="80" y1="255" x2="110" y2="255" class="valve-stem"/>
+                <rect x="110" y="240" width="10" height="30" class="pipe-metal"/>
+                <circle cx="115" cy="235" r="10" class="valve-wheel"/>
+                <path d="M115,270 L115,290 L100,300" stroke="#95a5a6" stroke-width="8" fill="none" stroke-linecap="round"/>
+
+                <g transform="translate(150, 0)">
+                    <rect x="0" y="0" width="30" height="360" fill="#e0e0e0" rx="4"/>
+                    <rect id="prvPressureBar" x="0" y="234" width="30" height="126" fill="#27ae60" rx="4" style="transition: all 0.1s;"/>
+                    <text x="15" y="380" text-anchor="middle" font-size="12" font-weight="bold">Hydrant P</text>
+                    <text id="prvPValue" x="40" y="360" class="pressure-label" fill="#27ae60">3.5</text>
+                    <text x="80" y="360" class="pressure-label" fill="grey">kg/cm²</text>
+                    <text id="prvMsg" x="15" y="410" text-anchor="middle" class="msg-text" fill="#27ae60">Controlled Pressure (Safe)</text>
+                </g>
+                
+                <rect id="prvFlowWater" x="112" y="285" width="6" height="0" fill="url(#waterPattern)" style="transition: height 0.2s;"/>
+            </g>
+
+        </svg>
+
+        <div class="controls">
+            <label for="flowSlider">Adjust System Demand (Flow)</label>
+            <div class="slider-group">
+                <span style="font-weight: bold;">STATIC</span>
+                <input type="range" id="flowSlider" min="0" max="100" value="0">
+                <span style="font-weight: bold;">DESIGN FLOW</span>
+                <span class="flow-display"><span id="flowValueDisplay">0</span>%</span>
+            </div>
+        </div>
+
+        <div class="summary">
+            <h3>Summary of Observations:</h3>
+            <p><strong>Orifice Side:</strong> Notice that when flow is at 0%, the hydrant pressure is 10 kg/cm² (DANGER). As you increase flow, the pressure <em>drops</em> because the restriction finally starts working. It only achieves its design pressure of 3.5 kg/cm² when water is actively flowing at 100% design capacity.</p>
+            <p><strong>PRV Side:</strong> The hydrant pressure remains locked at 3.5 kg/cm² (SAFE). It doesn't matter if the flow is 0%, 50%, or 100%—the valve actively modulates its internal mechanism to maintain the safe downstream setpoint, even in static conditions.</p>
+            <div class="key-takeaway">Orifice plates do NOT control static pressure. Only PRVs ensure firefighter safety.</div>
+        </div>
+    </div>
+
+    <script>
+        // Engineering Parameters
+        const P_PUMP = 10.0; // kg/cm2 constant inlet
+        const P_DANGER = 7.0; // Danger threshold
+        const P_SETPOINT = 3.5; // Target safe pressure
+        const DP_DESIGN = 6.5; // Pressure drop across orifice at 100% flow
+
+        // DOM Elements
+        const slider = document.getElementById('flowSlider');
+        const flowDisplay = document.getElementById('flowValueDisplay');
+        
+        // Orifice Elements
+        const orificeBar = document.getElementById('orificePressureBar');
+        const orificeValue = document.getElementById('orificePValue');
+        const orificeMsg = document.getElementById('orificeMsg');
+        const orificeWater = document.getElementById('orificeFlowWater');
+
+        // PRV Elements
+        const prvValue = document.getElementById('prvPValue');
+        const prvWater = document.getElementById('prvFlowWater');
+
+        // Function to map pressure to SVG height (P10 = height 360px, y=0)
+        function pressureToHeight(p) {
+            return (p / P_PUMP) * 360;
+        }
+
+        function updateSimulation() {
+            const flowPerc = parseInt(slider.value);
+            const flowFraction = flowPerc / 100;
+
+            // Update display
+            flowDisplay.textContent = flowPerc;
+
+            // --- 1. ORIFICE LOGIC ---
+            // DeltaP is proportional to flow squared: dP = designDP * (flow)^2
+            const dP_orifice = DP_DESIGN * (flowFraction * flowFraction);
+            const p_orifice = Math.max(0, P_PUMP - dP_orifice);
+
+            // Update Viz
+            const oHeight = pressureToHeight(p_orifice);
+            orificeBar.setAttribute('height', oHeight);
+            orificeBar.setAttribute('y', 360 - oHeight);
+            orificeValue.textContent = p_orifice.toFixed(1);
+            
+            // Orifice Messaging & Color
+            if (p_orifice > P_DANGER) {
+                orificeBar.setAttribute('fill', '#e74c3c'); // Danger Red
+                orificeValue.setAttribute('fill', '#e74c3c');
+                orificeMsg.setAttribute('fill', '#e74c3c');
+                if (flowPerc === 0) {
+                    orificeMsg.textContent = "⚠ Full static pressure (danger)";
+                } else {
+                    orificeMsg.textContent = "⚠ High pressure risk";
+                }
+            } else {
+                orificeBar.setAttribute('fill', '#3498db'); // Normal Blue
+                orificeValue.setAttribute('fill', '#3498db');
+                orificeMsg.setAttribute('fill', '#27ae60');
+                orificeMsg.textContent = "Working as designed";
+            }
+            
+            // Flow visual
+            orificeWater.setAttribute('height', flowPerc * 1.5); // scaled
+
+
+            // --- 2. PRV LOGIC ---
+            const p_prv = P_SETPOINT; 
+
+            // Update Viz
+            prvValue.textContent = p_prv.toFixed(1);
+            
+            // Flow visual
+            prvWater.setAttribute('height', flowPerc * 1.5); // scaled
+        }
+
+        // Event Listener
+        slider.addEventListener('input', updateSimulation);
+
+        // Initial update
+        updateSimulation();
+    </script>
+</body>
+</html>

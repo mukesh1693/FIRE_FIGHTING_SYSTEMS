@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fire System Dynamics: 15 vs 12 kg/cm²</title>
+    <style>
+        :root {
+            --danger: #ff4757;
+            --safe: #2ed573;
+            --warning: #ffa502;
+            --pipe: #57606f;
+            --water: #1e90ff;
+            --bg: #ffffff;
+        }
+        body { font-family: 'Inter', sans-serif; background: #f1f2f6; color: #2f3542; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .wrapper { background: var(--bg); width: 1000px; padding: 30px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); display: grid; grid-template-columns: 480px 1fr; gap: 30px; }
+        
+        .header { grid-column: 1 / -1; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 10px; }
+        .header h1 { margin: 0; color: #2f3542; font-size: 24px; }
+        .header p { margin: 5px 0 0; color: #747d8c; }
+
+        /* Controls */
+        .controls { margin-bottom: 20px; display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; background: #dfe4ea; }
+        .btn.active { background: #2f3542; color: white; }
+
+        /* SVG Components */
+        svg { background: #fdfdfd; border-radius: 8px; border: 1px solid #e1e1e1; }
+        .pipe { stroke: var(--pipe); stroke-width: 5; fill: none; }
+        .val-text { font-family: 'Courier New', monospace; font-weight: bold; font-size: 15px; }
+        .danger-line { stroke: var(--danger); stroke-width: 2; stroke-dasharray: 4; opacity: 0.6; }
+        
+        /* Flow Animation */
+        .flow-dots { stroke: var(--water); stroke-width: 3; stroke-dasharray: 1, 15; stroke-linecap: round; opacity: 0; }
+        .flowing { opacity: 1; animation: dash 2s linear infinite; }
+        @keyframes dash { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+        /* Detailed Info Cards */
+        .info-panel { display: flex; flex-direction: column; gap: 15px; }
+        .card { padding: 15px; border-radius: 8px; border-left: 5px solid #ced4da; background: #f8f9fa; transition: 0.3s; }
+        .card h3 { margin: 0 0 5px 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+        .card p { margin: 0; font-size: 14px; line-height: 1.5; color: #57606f; }
+        .active-card { border-left-color: var(--safe); background: #eefdf5; }
+        .active-card.danger { border-left-color: var(--danger); background: #fff5f5; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="header">
+        <h1>Engineering Interactive: Fire Riser Dynamics</h1>
+        <p>Analyzing Pressure Control & System Safety Limits</p>
+    </div>
+
+    <div class="visualizer">
+        <div class="controls">
+            <button id="btnStatic" class="btn active" onclick="setMode('static')">STATIC (Pump Running)</button>
+            <button id="btnFlow" class="btn" onclick="setMode('flow')">DESIGN FLOW (Operating)</button>
+        </div>
+
+        <svg viewBox="0 0 450 850">
+            <line x1="50" y1="720" x2="400" y2="720" class="danger-line" />
+            <text x="240" y="715" fill="var(--danger)" font-size="10" font-weight="bold">MAX SYSTEM LIMIT (12.0 kg/cm²)</text>
+
+            <path d="M100,750 L100,100" class="pipe" />
+            <path id="flowPath" d="M100,750 L100,100" class="flow-dots" />
+
+            <rect x="70" y="750" width="60" height="60" fill="#2f3542" />
+            <text x="100" y="785" text-anchor="middle" fill="white" font-size="10" font-weight="bold">PUMP</text>
+            <text x="140" y="785" class="val-text">15.0 kg/cm²</text>
+            
+            <path d="M100,730 L200,730 L200,820" class="pipe" stroke-width="3" id="reliefLine" />
+            <circle cx="150" cy="730" r="10" fill="var(--danger)" id="reliefValve" />
+            <text x="210" y="810" font-size="11" id="reliefLabel">Relief: BYPASSING</text>
+
+            <g transform="translate(100, 100)">
+                <circle cx="0" cy="-30" r="12" fill="none" stroke="var(--water)" stroke-width="2" />
+                <path id="airPath" d="M0,-45 L0,-65" stroke="var(--water)" stroke-width="2" />
+                <text x="20" y="-30" font-size="11" font-weight="bold" fill="var(--water)">ARV</text>
+                <text x="-60" y="-30" class="val-text" id="p-terrace">4.0</text>
+            </g>
+
+            <g transform="translate(100, 250)">
+                <line x1="0" y1="0" x2="60" y2="0" class="pipe" />
+                <circle cx="40" cy="0" r="7" fill="var(--safe)" />
+                <text x="-65" y="5" class="val-text" id="p-r3">6.0</text>
+                <text x="75" y="5" font-size="12">Upper Floor</text>
+                <text x="35" y="25" class="val-text" fill="var(--safe)">3.5</text>
+            </g>
+
+            <g transform="translate(100, 480)">
+                <line x1="0" y1="0" x2="60" y2="0" class="pipe" />
+                <circle cx="40" cy="0" r="7" fill="var(--safe)" />
+                <text x="-65" y="5" class="val-text" id="p-r2">10.0</text>
+                <text x="75" y="5" font-size="12">Mid Floor</text>
+                <text x="35" y="25" class="val-text" fill="var(--safe)">3.5</text>
+            </g>
+
+            <g transform="translate(100, 680)">
+                <line x1="0" y1="0" x2="60" y2="0" class="pipe" />
+                <circle cx="40" cy="0" r="7" fill="var(--safe)" />
+                <text x="-80" y="5" class="val-text" id="p-r1" fill="var(--danger)">14.0</text>
+                <text x="75" y="5" font-size="12" font-weight="bold">Ground Floor</text>
+                <text x="35" y="25" class="val-text" fill="var(--safe)">3.5</text>
+                <rect x="33" y="-15" width="15" height="15" fill="none" stroke="var(--safe)" />
+                <text x="55" y="-10" font-size="10" fill="var(--safe)">PRV Required</text>
+            </g>
+        </svg>
+    </div>
+
+    <div class="info-panel">
+        <div class="card danger" id="card-relief">
+            <h3>⚠️ Relief Valve Action</h3>
+            <p id="txt-relief">Pump head is 15.0. System limit is 12.0. The Relief Valve is currently <b>active</b>, dumping excess pressure back to the tank to prevent riser failure at the ground floor.</p>
+        </div>
+
+        <div class="card active-card">
+            <h3>🛡️ PRV (The User Guard)</h3>
+            <p>Notice the Ground Floor Riser is at 14.0 $kg/cm^2$. The PRV drops this to 3.5 locally. Without this, the hose recoil would be lethal for the firefighter.</p>
+        </div>
+
+        <div class="card" id="card-arv">
+            <h3>💨 ARV (The System Cleaner)</h3>
+            <p>Air is currently being purged from the top of the riser. Trapped air causes 'Water Hammer' which can snap pipe hangers.</p>
+        </div>
+
+        <div style="margin-top:auto; font-size:13px; color:#95a5a6; border-top:1px solid #eee; padding-top:10px;">
+            <b>Standards Applied:</b> NBC 2016 Part 4, IS 15105. <br>
+            <i>Note: 1.0 kg/cm² drop per 10m vertical height assumed.</i>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setMode(mode) {
+        const isFlow = mode === 'flow';
+        
+        // Buttons
+        document.getElementById('btnStatic').className = isFlow ? 'btn' : 'btn active';
+        document.getElementById('btnFlow').className = isFlow ? 'btn active' : 'btn';
+
+        // Animations
+        document.getElementById('flowPath').className.baseVal = isFlow ? 'flow-dots flowing' : 'flow-dots';
+        
+        // Update Pressures (Approx 1.0 bar drop due to friction + height)
+        document.getElementById('p-r1').textContent = isFlow ? "11.5" : "14.0";
+        document.getElementById('p-r2').textContent = isFlow ? "8.5" : "10.0";
+        document.getElementById('p-r3').textContent = isFlow ? "5.0" : "6.0";
+        document.getElementById('p-terrace').textContent = isFlow ? "3.2" : "4.0";
+
+        // Logic Styling
+        const rv = document.getElementById('reliefValve');
+        const rl = document.getElementById('reliefLine');
+        const cardR = document.getElementById('card-relief');
+        const txtR = document.getElementById('txt-relief');
+
+        if (isFlow) {
+            rv.style.fill = "#bdc3c7";
+            rl.style.stroke = "#bdc3c7";
+            cardR.className = "card";
+            txtR.innerHTML = "Pump head is now consumed by system flow. The Relief Valve <b>closes</b> as the dynamic pressure stays within safe riser limits.";
+            document.getElementById('p-r1').style.fill = "var(--safe)";
+        } else {
+            rv.style.fill = "var(--danger)";
+            rl.style.stroke = "var(--danger)";
+            cardR.className = "card danger active-card";
+            txtR.innerHTML = "Pump head is 15.0. System limit is 12.0. The Relief Valve is currently <b>active</b>, dumping excess pressure back to the tank.";
+            document.getElementById('p-r1').style.fill = "var(--danger)";
+        }
+    }
+</script>
+
+</body>
+</html>
